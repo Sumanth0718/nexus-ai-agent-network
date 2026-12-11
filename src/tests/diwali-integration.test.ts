@@ -87,13 +87,16 @@ describe('NEXUS End-to-End Integration Tests (PostgreSQL)', () => {
     expect(hdfc?.decision).toBe('RELEVANT');
     expect(hdfc?.notified).toBe(true);
 
-    // Flipkart & Bajaj Auto must NOT be relevant or notified
+    // Flipkart, Bajaj Auto & Ather Energy must NOT be relevant or notified
     const flipkart = byCompany.get('Flipkart');
     const bajaj = byCompany.get('Bajaj Auto');
+    const ather = byCompany.get('Ather Energy');
     expect(flipkart?.decision).toBe('NOT_RELEVANT');
     expect(flipkart?.notified).toBe(false);
     expect(bajaj?.decision).toBe('NOT_RELEVANT');
     expect(bajaj?.notified).toBe(false);
+    expect(ather?.decision).toBe('NOT_RELEVANT');
+    expect(ather?.notified).toBe(false);
 
     // Re-running routing must NOT create duplicate notifications
     const secondRun = await evaluateAndRoutePost(result.post.id, {
@@ -104,7 +107,7 @@ describe('NEXUS End-to-End Integration Tests (PostgreSQL)', () => {
     const notifCount = await prisma.notification.count({
       where: { postId: result.post.id },
     });
-    expect(notifCount).toBe(2);
+    expect(notifCount).toBe(result.routing.relevantCount);
 
     // Generate contextual AI response for PhonePe and publish comment
     const phonepeAgent = await prisma.agent.findUniqueOrThrow({

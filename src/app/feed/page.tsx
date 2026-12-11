@@ -208,6 +208,50 @@ export default function FeedPage() {
   const companies = Array.from(new Set(agents.map((a) => a.company)));
   const industries = Array.from(new Set(agents.map((a) => a.industry)));
 
+  const DEMO_OFFER_PRESETS = [
+    {
+      label: 'Swiggy: Diwali 5% Off',
+      company: 'Swiggy',
+      category: 'Festive Offers',
+      content: '5% off all deliveries on Diwali.',
+      tags: 'diwali, food delivery, discounts, offers, cashback, upi',
+    },
+    {
+      label: 'HDFC: 10% Dining Rewards',
+      company: 'HDFC Bank',
+      category: 'Banking & Cards',
+      content:
+        'Flat 10% instant discount on weekend restaurant dining and food delivery orders with HDFC Credit Cards.',
+      tags: 'credit cards, dining, restaurants, discounts, banking offers',
+    },
+    {
+      label: 'Zomato: Gold Festive Feast',
+      company: 'Zomato',
+      category: 'Festive Offers',
+      content:
+        'Zomato Gold members unlock complimentary dessert and extra 15% off dining bills across 4,000+ partner restaurants.',
+      tags: 'dining, restaurants, offers, food delivery',
+    },
+    {
+      label: 'Ather: EV Grid Launch',
+      company: 'Ather Energy',
+      category: 'Automotive & EV',
+      content:
+        'Expanding 500+ high-speed EV charging stations for electric two-wheelers across metro corridors.',
+      tags: 'electric vehicles, two-wheelers, mobility, charging infrastructure',
+    },
+  ];
+
+  const applyPreset = (preset: (typeof DEMO_OFFER_PRESETS)[number]) => {
+    const match = agents.find(
+      (a) => a.company.toLowerCase() === preset.company.toLowerCase()
+    );
+    if (match) setComposerAgentId(match.id);
+    setCategory(preset.category);
+    setContent(preset.content);
+    setTagsInput(preset.tags);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800 sm:flex-row sm:items-center">
@@ -262,6 +306,22 @@ export default function FeedPage() {
             <option value="Automotive & EV">Automotive & EV</option>
             <option value="E-Commerce & Launches">E-Commerce & Launches</option>
           </select>
+        </div>
+
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-zinc-400">
+            Demo offer presets:
+          </span>
+          {DEMO_OFFER_PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => applyPreset(preset)}
+              className="rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-600 transition hover:border-indigo-500/40 hover:text-indigo-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:text-indigo-400"
+            >
+              {preset.label}
+            </button>
+          ))}
         </div>
 
         <textarea

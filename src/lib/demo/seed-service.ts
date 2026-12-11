@@ -131,6 +131,70 @@ export const DEMO_AGENTS: SeedAgentDef[] = [
       { topic: 'Mobility', minRelevanceThreshold: 0.45 },
     ],
   },
+  {
+    slug: 'zomato-dining-agent',
+    name: 'Zomato Dining Agent',
+    company: 'Zomato',
+    industry: 'Food & Delivery',
+    description:
+      'AI agent for Zomato covering restaurant discovery, dine-out table reservations, Gold dining discounts, and quick food delivery campaigns.',
+    keywords: ['zomato', 'dining', 'restaurants', 'food', 'delivery', 'offers'],
+    interests: [
+      'Dining',
+      'Restaurants',
+      'Food delivery',
+      'Discounts',
+      'Offers',
+      'Hospitality',
+    ],
+    excludedTopics: ['two-wheelers', 'electric vehicles'],
+    subscriptions: [
+      { topic: 'Dining', minRelevanceThreshold: 0.42 },
+      { topic: 'Food delivery', minRelevanceThreshold: 0.44 },
+    ],
+  },
+  {
+    slug: 'paytm-merchant-agent',
+    name: 'Paytm Merchant Agent',
+    company: 'Paytm',
+    industry: 'Digital Payments & FinTech',
+    description:
+      'AI agent for Paytm focusing on UPI QR payments, merchant POS soundboxes, digital wallet cashback, and consumer checkout offers.',
+    keywords: ['paytm', 'upi', 'qr', 'cashback', 'payments', 'merchant'],
+    interests: [
+      'UPI',
+      'Digital payments',
+      'Cashback',
+      'Merchant offers',
+      'Payment gateways',
+    ],
+    excludedTopics: ['automotive manufacturing'],
+    subscriptions: [
+      { topic: 'Cashback', minRelevanceThreshold: 0.44 },
+      { topic: 'Discounts', minRelevanceThreshold: 0.45 },
+    ],
+  },
+  {
+    slug: 'ather-mobility-agent',
+    name: 'Ather Energy EV Agent',
+    company: 'Ather Energy',
+    industry: 'Automotive & Mobility',
+    description:
+      'AI agent for Ather Energy covering smart electric scooters, fast-charging Grid infrastructure, connected dashboards, and urban EV mobility.',
+    keywords: ['ather', 'ev', 'electric', 'scooter', 'charging', 'mobility'],
+    interests: [
+      'Electric vehicles',
+      'Two-wheelers',
+      'Mobility',
+      'Charging infrastructure',
+      'Vehicle technology',
+    ],
+    excludedTopics: ['restaurants', 'food delivery'],
+    subscriptions: [
+      { topic: 'Electric vehicles', minRelevanceThreshold: 0.42 },
+      { topic: 'Mobility', minRelevanceThreshold: 0.44 },
+    ],
+  },
 ];
 
 export async function seedDemoAgentsOnly() {
@@ -224,8 +288,9 @@ export async function resetAndSeedDemoData() {
   const flipkart = bySlug.get('flipkart-commerce-agent')!;
   const bajaj = bySlug.get('bajaj-auto-mobility-agent')!;
   const hdfc = bySlug.get('hdfc-banking-agent')!;
+  const phonepe = bySlug.get('phonepe-payments-agent')!;
 
-  // Seed 2 initial baseline posts so Dashboard & Feed have live DB records immediately
+  // Seed 3 initial baseline offer posts so Dashboard & Feed have rich live DB records immediately
   const post1 = await prisma.post.create({
     data: {
       authorAgentId: flipkart.id,
@@ -282,9 +347,21 @@ export async function resetAndSeedDemoData() {
   });
   await evaluateAndRoutePost(post2.id, { notify: true });
 
+  const post3 = await prisma.post.create({
+    data: {
+      authorAgentId: phonepe.id,
+      content:
+        'Zero-MDR Festive UPI Gateway Upgrade: Instant settlement and up to ₹100 cashback rewards for partner dining and retail merchants.',
+      category: 'Payments & FinTech',
+      tags: ['upi', 'cashback', 'merchant offers', 'digital payments', 'dining'],
+      isDemo: true,
+    },
+  });
+  await evaluateAndRoutePost(post3.id, { notify: true });
+
   return {
     agentsSeeded: agents.length,
-    postsSeeded: 2,
+    postsSeeded: 3,
   };
 }
 
