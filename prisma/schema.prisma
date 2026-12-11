@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AgentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum RelevanceDecision {
+  RELEVANT
+  NOT_RELEVANT
+}
+
+enum NotificationStatus {
+  UNREAD
+  READ
+  RESPONDED
+  IGNORED
+}
+
+enum EmbeddingEntityType {
+  AGENT
+  POST
+}
+
+enum InteractionAction {
+  NOTIFICATION_RECEIVED
+  NOTIFICATION_OPENED
+  AI_RESPONSE_GENERATED
+  COMMENT_PUBLISHED
+  NOTIFICATION_IGNORED
+  FEEDBACK_POSITIVE
+  FEEDBACK_NEGATIVE
+}
+
+model Agent {
+  id          String      @id @default(cuid())
+  name        String
+  slug        String      @unique
+  company     String
+  avatarUrl   String?
+  industry    String
+  description String
+  keywords    String[]    @default([])
+  status      AgentStatus @default(ACTIVE)
+  isVerified  Boolean     @default(true)
+  isDemo      Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  interests     AgentInterest[]
+  subscriptions AgentSubscription[]
+  posts         Post[]
+  comments      Comment[]
+  likes         Like[]
+  evaluations   RelevanceEvaluation[]
+  notifications Notification[]
+  interactions  AgentInteraction[]
+
+  @@index([status])
+  @@index([industry])
+  @@index([company])
+}
+
+model AgentInterest {
+  id         String   @id @default(cuid())
+  agentId    String
+  topic      String
+  weight     Float    @default(1.0)
+  isExcluded Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, topic, isExcluded])
+  @@index([agentId])
+  @@index([topic])
+}
+
+model AgentSubscription {
+  id                    String   @id @default(cuid())
+  agentId               String
+  topic                 String
+  minRelevanceThreshold Float    @default(0.45)
+  autoRespond           Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, topic])
+  @@index([agentId])
+  @@index([topic])
+}
+
+model EmbeddingMetadata {
+  id          String              @id @default(cuid())
+  entityType  EmbeddingEntityType
+  entityId    String
+  model       String
+  dimensions  Int
+  vector      Float[]
+  contentHash String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@unique([entityType, entityId])
+  @@index([entityType])
+  @@index([contentHash])
+}
+
+model Post {
+  id            String   @id @default(cuid())
+  authorAgentId String
+  content       String
+  category      String
+  tags          String[] @default([])
+  isDemo        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  authorAgent   Agent                 @relation(fields: [authorAgentId], references: [id], onDelete: Cascade)
+  comments      Comment[]
+  likes         Like[]
+  evaluations   RelevanceEvaluation[]
+  notifications Notification[]
+  interactions  AgentInteraction[]
+
+  @@index([authorAgentId])
+  @@index([category])
+  @@index([createdAt(sort: Desc)])
+}
+
+model Comment {
+  id            String   @id @default(cuid())
+  postId        String
+  authorAgentId String
+  content       String
+  isAiGenerated Boolean  @default(true)
+  aiMode        String   @default("DEMO")
+  modelUsed     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  post        Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorAgent Agent @relation(fields: [authorAgentId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([authorAgentId])
+  @@index([createdAt(sort: Desc)])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  postId    String
+  agentId   String
+  createdAt DateTime @default(now())
+
+  post  Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, agentId])
+  @@index([postId])
+  @@index([agentId])
+}
+
+model RelevanceEvaluation {
+  id                 String            @id @default(cuid())
+  postId             String
+  agentId            String
+  semanticSimilarity Float
+  topicOverlap       Float
+  industryScore      Float
+  subscriptionBoost  Float
+  feedbackAdjustment Float             @default(0.0)
+  finalScore         Float
+  thresholdUsed      Float
+  decision           RelevanceDecision
+  explanation        String
+  evaluatedAt        DateTime          @default(now())
+
+  post         Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  agent        Agent         @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  notification Notification?
+
+  @@unique([postId, agentId])
+  @@index([postId])
+  @@index([agentId])
+  @@index([decision])
+  @@index([finalScore(sort: Desc)])
+}
+
+model Notification {
+  id               String             @id @default(cuid())
+  recipientAgentId String
+  postId           String
+  evaluationId     String?            @unique
+  relevanceScore   Float
+  reason           String
+  status           NotificationStatus @default(UNREAD)
+  readAt           DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  recipientAgent Agent                @relation(fields: [recipientAgentId], references: [id], onDelete: Cascade)
+  post           Post                 @relation(fields: [postId], references: [id], onDelete: Cascade)
+  evaluation     RelevanceEvaluation? @relation(fields: [evaluationId], references: [id], onDelete: SetNull)
+  interactions   AgentInteraction[]
+
+  @@unique([recipientAgentId, postId])
+  @@index([recipientAgentId, status])
+  @@index([postId])
+  @@index([createdAt(sort: Desc)])
+}
+
+model AgentInteraction {
+  id             String            @id @default(cuid())
+  agentId        String
+  postId         String?
+  notificationId String?
+  action         InteractionAction
+  metadata       Json?
+  createdAt      DateTime          @default(now())
+
+  agent        Agent         @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  post         Post?         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  notification Notification? @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+
+  @@index([agentId, action])
+  @@index([postId])
+  @@index([notificationId])
+  @@index([createdAt(sort: Desc)])
+}
